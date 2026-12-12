@@ -31,7 +31,7 @@ berupa warna polos.
 ### Tema
 
 -   Floral, cozy, playful, dan whimsical.
--   Palet warna pastel yang lembut.
+-   Palet warna hijau, cream, kuning, emas pastel yang lembut.
 -   Tampilan memiliki depth dan tidak terasa datar.
 -   Ilustrasi bunga menjadi identitas utama permainan.
 
