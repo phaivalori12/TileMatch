@@ -244,6 +244,7 @@ public class AuthPanel extends JPanel {
         btn.setContentAreaFilled(false);
         btn.setOpaque(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.addActionListener(e -> SoundManager.playSFX("sfx_click.wav"));
         return btn;
     }
 }

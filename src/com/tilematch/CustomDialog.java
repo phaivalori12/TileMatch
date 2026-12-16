@@ -86,7 +86,10 @@ public class CustomDialog extends JDialog {
         btnOk.setContentAreaFilled(false);
         btnOk.setOpaque(false);
         btnOk.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnOk.addActionListener(e -> dispose());
+        btnOk.addActionListener(e -> {
+            SoundManager.playSFX("sfx_click.wav");
+            dispose();
+        });
 
         // Susun vertikal tepat di tengah
         panel.add(Box.createVerticalGlue());

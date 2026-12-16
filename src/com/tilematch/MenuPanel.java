@@ -189,6 +189,7 @@ public class MenuPanel extends JPanel {
         card.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
+                SoundManager.playSFX("sfx_click.wav");
                 selectedMode = modeName;
                 for (LevelCard c : allCards) {
                     c.setSelected(c == card);
@@ -322,6 +323,7 @@ public class MenuPanel extends JPanel {
         btn.setContentAreaFilled(false);
         btn.setOpaque(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.addActionListener(e -> SoundManager.playSFX("sfx_click.wav"));
         return btn;
     }
 }

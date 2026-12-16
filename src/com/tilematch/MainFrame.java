@@ -75,6 +75,7 @@ public class MainFrame extends JFrame {
     public void showAuthScreen() {
         isPlaying = false;
         bgPanel.repaint();
+        SoundManager.playBGM(-26.0f);
         cardLayout.show(mainContainer, "AUTH");
     }
 
@@ -83,6 +84,7 @@ public class MainFrame extends JFrame {
         menuPanel.setPlayerName(playerName);
         isPlaying = false;
         bgPanel.repaint();
+        SoundManager.playBGM(-26.0f);
         cardLayout.show(mainContainer, "MENU");
     }
 
