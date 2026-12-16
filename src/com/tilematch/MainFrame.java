@@ -23,10 +23,14 @@ public class MainFrame extends JFrame {
     private GamePanel gamePanel;
 
     public MainFrame() {
-        setTitle("Tile Match — Floral Puzzle Game (Prototype)");
+        setTitle("Tile Match");
         setSize(1024, 720);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+        ImageIcon appIcon = new ImageIcon("assets/header_mainMenu.png");
+        if (appIcon.getIconWidth() > 0) {
+            setIconImage(appIcon.getImage());
+        }
 
         bgPanel = new JPanel(new BorderLayout()) {
             private final Image bgMenu = new ImageIcon("assets/backgrounds/bg_menu.png").getImage();

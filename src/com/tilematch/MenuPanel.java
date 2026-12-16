@@ -21,7 +21,7 @@ public class MenuPanel extends JPanel {
 
     public MenuPanel(MainFrame frame) {
         setOpaque(false);
-        setPreferredSize(new Dimension(620, 510));
+        setPreferredSize(new Dimension(620, 540));
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(new EmptyBorder(18, 32, 24, 32));
 
@@ -44,23 +44,16 @@ public class MenuPanel extends JPanel {
         leftUserPanel.add(lblPlayerName);
         topBar.add(leftUserPanel, BorderLayout.WEST);
 
-        // ==================== 2. 4 PREVIEW TILE BUNGA (ROUNDED 2.5D) ====================
-        JPanel previewRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
-        previewRow.setOpaque(false);
-        String[] tilePaths = {
-            "assets/tiles/tile_cherry_blossom.png",
-            "assets/tiles/tile_sunflower.png",
-            "assets/tiles/tile_lavender.png",
-            "assets/tiles/tile_hydrangea.png"
-        };
-        for (String path : tilePaths) {
-            previewRow.add(createRoundedTileBox(path));
+        // ==================== 2. LOGO HEADER & SUBJUDUL ====================
+        JLabel titleLabel = new JLabel("", SwingConstants.CENTER);
+        ImageIcon rawHeader = new ImageIcon("assets/header_mainMenu.png");
+        if (rawHeader.getIconWidth() > 0) {
+            titleLabel.setIcon(scalePreservingRatio(rawHeader, 140, 140));
+        } else {
+            titleLabel.setText("Tile Match");
+            titleLabel.setFont(new Font("SansSerif", Font.BOLD, 34));
+            titleLabel.setForeground(TEXT_DARK);
         }
-
-        // ==================== 3. JUDUL & SUBJUDUL ====================
-        JLabel titleLabel = new JLabel("Tile Match");
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 34));
-        titleLabel.setForeground(TEXT_DARK);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel subTitleLabel = new JLabel("Floral Puzzle Game • Soft 2.5D Prototype");
@@ -116,9 +109,7 @@ public class MenuPanel extends JPanel {
 
         // Susun semua komponen ke dalam MenuPanel
         add(topBar);
-        add(Box.createVerticalStrut(6));
-        add(previewRow);
-        add(Box.createVerticalStrut(10));
+        add(Box.createVerticalStrut(8));
         add(titleLabel);
         add(Box.createVerticalStrut(2));
         add(subTitleLabel);
@@ -180,9 +171,18 @@ public class MenuPanel extends JPanel {
 
         ImageIcon icon = new ImageIcon(path);
         if (icon.getIconWidth() > 0) {
-            box.setIcon(new ImageIcon(icon.getImage().getScaledInstance(34, 34, Image.SCALE_SMOOTH)));
+            box.setIcon(scalePreservingRatio(icon, 38, 38));
         }
         return box;
+    }
+
+    private ImageIcon scalePreservingRatio(ImageIcon raw, int maxW, int maxH) {
+        int w = raw.getIconWidth();
+        int h = raw.getIconHeight();
+        double ratio = Math.min((double) maxW / w, (double) maxH / h);
+        int newW = Math.max(1, (int) Math.round(w * ratio));
+        int newH = Math.max(1, (int) Math.round(h * ratio));
+        return new ImageIcon(raw.getImage().getScaledInstance(newW, newH, Image.SCALE_SMOOTH));
     }
 
     private void attachCardClick(LevelCard card, LevelCard[] allCards, String modeName) {

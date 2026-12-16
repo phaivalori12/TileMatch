@@ -80,10 +80,18 @@ public class GamePanel extends JPanel {
             String path = "assets/tiles/tile_" + flower + ".png";
             ImageIcon raw = new ImageIcon(path);
             if (raw.getIconWidth() > 0) {
-                Image scaled = raw.getImage().getScaledInstance(42, 42, Image.SCALE_SMOOTH);
-                flowerIcons.put(flower, new ImageIcon(scaled));
+                flowerIcons.put(flower, scalePreservingRatio(raw, 48, 48));
             }
         }
+    }
+
+    private ImageIcon scalePreservingRatio(ImageIcon raw, int maxW, int maxH) {
+        int w = raw.getIconWidth();
+        int h = raw.getIconHeight();
+        double ratio = Math.min((double) maxW / w, (double) maxH / h);
+        int newW = Math.max(1, (int) Math.round(w * ratio));
+        int newH = Math.max(1, (int) Math.round(h * ratio));
+        return new ImageIcon(raw.getImage().getScaledInstance(newW, newH, Image.SCALE_SMOOTH));
     }
 
     // Dipanggil dari MenuPanel saat tombol "Mulai Bermain" ditekan

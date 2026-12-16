@@ -1,7 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist out mkdir out
+if exist out rmdir /s /q out
+mkdir out
 javac -encoding UTF-8 -d out src\com\tilematch\*.java
 if errorlevel 1 (
     echo Kompilasi gagal.

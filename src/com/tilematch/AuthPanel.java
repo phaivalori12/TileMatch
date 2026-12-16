@@ -19,23 +19,16 @@ public class AuthPanel extends JPanel {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(new EmptyBorder(32, 44, 32, 44));
 
-        // 4 Preview Tile Bunga di atas judul (sudah rounded 2.5D)
-        JPanel previewRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
-        previewRow.setOpaque(false);
-        String[] tilePaths = {
-            "assets/tiles/tile_cherry_blossom.png",
-            "assets/tiles/tile_sunflower.png",
-            "assets/tiles/tile_lavender.png",
-            "assets/tiles/tile_hydrangea.png"
-        };
-        for (String path : tilePaths) {
-            previewRow.add(createRoundedTileBox(path));
+        // Logo Header
+        JLabel titleLabel = new JLabel("", SwingConstants.CENTER);
+        ImageIcon rawHeader = new ImageIcon("assets/header_mainMenu.png");
+        if (rawHeader.getIconWidth() > 0) {
+            titleLabel.setIcon(new ImageIcon(rawHeader.getImage().getScaledInstance(130, 130, Image.SCALE_SMOOTH)));
+        } else {
+            titleLabel.setText("Tile Match");
+            titleLabel.setFont(new Font("SansSerif", Font.BOLD, 32));
+            titleLabel.setForeground(TEXT_DARK);
         }
-
-        // Judul & Subjudul
-        JLabel titleLabel = new JLabel("Tile Match");
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 32));
-        titleLabel.setForeground(TEXT_DARK);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel subTitleLabel = new JLabel("Masuk atau Daftar Akun Pemain");
@@ -89,12 +82,8 @@ public class AuthPanel extends JPanel {
                 CustomDialog.showMessage(this, "Nama Sudah Dipakai", "Nama '" + name + "' sudah ada! Gunakan nama yang berbeda.", false);
             }
         });
-        previewRow.setMaximumSize(new Dimension(320, 62));
-
-        add(previewRow);
-        add(Box.createVerticalStrut(30));
         add(titleLabel);
-        add(Box.createVerticalStrut(4));
+        add(Box.createVerticalStrut(6));
         add(subTitleLabel);
         add(Box.createVerticalStrut(18));
         add(txtUsername);
