@@ -62,23 +62,46 @@ public class GameLogic {
                 break;
         }
 
-        // 2. Buat daftar bunga berpasangan lalu acak
+        // 2. Buat semua objek Tile terlebih dahulu (bunga diisi bertahap agar pasti bisa menang)
         int totalTiles = positions.size();
         remainingPairs = totalTiles / 2;
 
-        ArrayList<String> flowerPool = new ArrayList<>();
-        for (int i = 0; i < remainingPairs; i++) {
-            String flower = FLOWER_TYPES[i % FLOWER_TYPES.length];
-            flowerPool.add(flower);
-            flowerPool.add(flower);
-        }
-        Collections.shuffle(flowerPool);
-
-        // 3. Gabungkan posisi dan bunga menjadi objek Tile
         for (int i = 0; i < totalTiles; i++) {
             int[] pos = positions.get(i);
-            Tile tile = new Tile(i, flowerPool.get(i), pos[0], pos[1], pos[2]);
-            tiles.add(tile);
+            tiles.add(new Tile(i, "", pos[0], pos[1], pos[2]));
+        }
+
+        // 3. Siapkan daftar bunga untuk tiap pasangan lalu acak
+        ArrayList<String> pairFlowers = new ArrayList<>();
+        for (int i = 0; i < remainingPairs; i++) {
+            pairFlowers.add(FLOWER_TYPES[i % FLOWER_TYPES.length]);
+        }
+        Collections.shuffle(pairFlowers);
+
+        // 4. Isi bunga dengan simulasi mundur: selalu ambil 2 tile yang sama-sama terbuka
+        for (int i = 0; i < remainingPairs; i++) {
+            ArrayList<Tile> accessible = new ArrayList<>();
+            for (Tile t : tiles) {
+                if (!t.isMatched() && isTileAccessible(t)) {
+                    accessible.add(t);
+                }
+            }
+            if (accessible.size() < 2) {
+                break;
+            }
+            Collections.shuffle(accessible);
+            Tile a = accessible.get(0);
+            Tile b = accessible.get(1);
+            String flower = pairFlowers.get(i);
+            a.setFlowerType(flower);
+            b.setFlowerType(flower);
+            a.setMatched(true);
+            b.setMatched(true);
+        }
+
+        // 5. Reset status matched agar semua tile aktif saat permainan dimulai
+        for (Tile t : tiles) {
+            t.setMatched(false);
         }
     }
 
