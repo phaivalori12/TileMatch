@@ -18,6 +18,9 @@ public class MainFrame extends JFrame {
     private Map<String, String> displayNames = new HashMap<>();
     private String currentPlayer = "Tamu";
 
+    // Di bagian atribut MainFrame:
+    private Map<String, java.util.List<String[]>> playerHistory = new HashMap<>();
+
     private AuthPanel authPanel;
     private MenuPanel menuPanel;
     private GamePanel gamePanel;
@@ -120,6 +123,23 @@ public class MainFrame extends JFrame {
 
     public String getCurrentPlayer() {
         return currentPlayer;
+    }
+
+    // Method untuk menambah histori baru (dipanggil saat permainan selesai nanti)
+    public void addHistory(String playerName, String mode, int score, int timeUsedSec) {
+        String key = playerName.trim().toLowerCase();
+        String timeFormatted = String.format("%02d:%02d", timeUsedSec / 60, timeUsedSec % 60);
+        String dateNow = java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+
+        playerHistory.computeIfAbsent(key, k -> new java.util.ArrayList<>())
+                .add(0, new String[] { mode, String.valueOf(score), timeFormatted, dateNow });
+    }
+
+    // Method untuk mengambil histori pemain yang sedang login
+    public java.util.List<String[]> getHistoryForCurrentPlayer() {
+        String key = currentPlayer.trim().toLowerCase();
+        return playerHistory.getOrDefault(key, new java.util.ArrayList<>());
     }
 
     public static void main(String[] args) {

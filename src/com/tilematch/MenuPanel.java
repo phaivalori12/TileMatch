@@ -95,11 +95,13 @@ public class MenuPanel extends JPanel {
         bottomBtnRow.setOpaque(false);
 
         JButton btnHowTo = createButton("Cara Bermain", BTN_GREEN, new Dimension(145, 36), 13);
-        btnHowTo.addActionListener(e -> JOptionPane.showMessageDialog(this, "Halaman Cara Bermain"));
+        btnHowTo.addActionListener(e -> new HowToPlayDialog(frame).setVisible(true));
 
         JButton btnHistory = createButton("History", BTN_BLUE, new Dimension(130, 36), 13);
-        btnHistory.addActionListener(e -> JOptionPane.showMessageDialog(this, "History untuk pemain: " + frame.getCurrentPlayer()));
-
+        btnHistory.addActionListener(e ->
+            new HistoryDialog(frame, frame.getCurrentPlayer(), frame.getHistoryForCurrentPlayer()).setVisible(true)
+        );
+        
         JButton btnLeaderboard = createButton("Leaderboard", BTN_PURPLE, new Dimension(145, 36), 13);
         btnLeaderboard.addActionListener(e -> JOptionPane.showMessageDialog(this, "Halaman Leaderboard"));
 

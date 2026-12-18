@@ -23,7 +23,7 @@ public class GamePanel extends JPanel {
     private static final int TILE_H = 68;
     private static final int TILE_GAP = 6;
 
-    private MainFrame mainFrame;
+    private MainFrame frame;
     private GameLogic logic = new GameLogic();
     private HashMap<String, ImageIcon> flowerIcons = new HashMap<>();
     private HashMap<Integer, JButton> tileButtons = new HashMap<>();
@@ -55,7 +55,7 @@ public class GamePanel extends JPanel {
     private int hintId2 = -1;
 
     public GamePanel(MainFrame frame) {
-        this.mainFrame = frame;
+        this.frame = frame;
         loadFlowerIcons();
 
         setOpaque(false);
@@ -334,6 +334,7 @@ public class GamePanel extends JPanel {
                 "Semua pasangan bunga berhasil dicocokkan!<br>Skor: <b>" + logic.getScore() + "</b> | Waktu: <b>" + timeUsed + " detik</b>",
                 true
             );
+            frame.showMenuScreen(frame.getCurrentPlayer());
             return;
         }
 
