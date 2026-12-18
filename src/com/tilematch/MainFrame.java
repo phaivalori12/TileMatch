@@ -2,10 +2,13 @@ package tilematch;
 
 import java.awt.*;
 import java.sql.SQLException;
-import java.util.HashMap;
-import java.util.Map;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.*;
+import tilematch.dao.GameHistoryDAO;
 import tilematch.dao.PlayerDAO;
+import tilematch.model.GameHistory;
 import tilematch.model.Player;
 
 public class MainFrame extends JFrame {
@@ -16,14 +19,12 @@ public class MainFrame extends JFrame {
     // Penanda apakah sedang di layar bermain atau menu/auth
     private boolean isPlaying = false;
 
-    // Akses database player
+    // Akses database
     private final PlayerDAO playerDao = new PlayerDAO();
+    private final GameHistoryDAO historyDao = new GameHistoryDAO();
 
     // Sesi pemain yang sedang login (null = belum login)
     private Player currentPlayer = null;
-
-    // Histori permainan (sementara masih di memori, belum di database)
-    private Map<String, java.util.List<String[]>> playerHistory = new HashMap<>();
 
     private AuthPanel authPanel;
     private MenuPanel menuPanel;
@@ -146,21 +147,52 @@ public class MainFrame extends JFrame {
         }
     }
 
-    // Method untuk menambah histori baru (dipanggil saat permainan selesai)
-    public void addHistory(String playerName, String mode, int score, int timeUsedSec) {
-        String key = playerName.trim().toLowerCase();
-        String timeFormatted = String.format("%02d:%02d", timeUsedSec / 60, timeUsedSec % 60);
-        String dateNow = java.time.LocalDateTime.now()
-                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    // --- Riwayat Permainan (sumber data: database) ---
 
-        playerHistory.computeIfAbsent(key, k -> new java.util.ArrayList<>())
-                .add(0, new String[] { mode, String.valueOf(score), timeFormatted, dateNow });
+    // Menyimpan hasil permainan untuk pemain yang sedang login.
+    // Parameter playerName dipertahankan agar pemanggilan lama tetap valid;
+    // yang dipakai tetap ID dari sesi login.
+    public void addHistory(String playerName, String mode, int score, int timeUsedSec) {
+        if (!isLoggedIn()) {
+            return;
+        }
+        try {
+            historyDao.saveGameHistory(new GameHistory(getCurrentPlayerId(), mode, score, timeUsedSec));
+        } catch (SQLException e) {
+            System.err.println("Gagal menyimpan riwayat permainan: " + e.getMessage());
+        }
     }
 
-    // Method untuk mengambil histori pemain yang sedang login
-    public java.util.List<String[]> getHistoryForCurrentPlayer() {
-        String key = getCurrentPlayer().trim().toLowerCase();
-        return playerHistory.getOrDefault(key, new java.util.ArrayList<>());
+    // Mengambil riwayat pemain yang sedang login, format sesuai HistoryDialog:
+    // { Mode, Skor, Waktu, Tanggal }
+    public List<String[]> getHistoryForCurrentPlayer() {
+        List<String[]> rows = new ArrayList<>();
+        if (!isLoggedIn()) {
+            return rows;
+        }
+        try {
+            for (GameHistory h : historyDao.getHistoryByPlayer(getCurrentPlayerId())) {
+                rows.add(new String[] {
+                    h.getDifficulty(),
+                    String.valueOf(h.getScore()),
+                    formatTime(h.getTimeUsed()),
+                    formatDate(h)
+                });
+            }
+        } catch (SQLException e) {
+            System.err.println("Gagal mengambil riwayat permainan: " + e.getMessage());
+        }
+        return rows;
+    }
+
+    private String formatTime(int seconds) {
+        return String.format("%02d:%02d", seconds / 60, seconds % 60);
+    }
+
+    private String formatDate(GameHistory h) {
+        return h.getPlayedAt() != null
+                ? h.getPlayedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                : "-";
     }
 
     public static void main(String[] args) {

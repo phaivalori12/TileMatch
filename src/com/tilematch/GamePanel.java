@@ -328,6 +328,7 @@ public class GamePanel extends JPanel {
             SoundManager.stopBGM();
             SoundManager.playSFX("sfx_win.wav");
             int timeUsed = logic.getTotalSeconds() - timeLeftSeconds;
+                        frame.addHistory(frame.getCurrentPlayer(), logic.getCurrentMode(), logic.getScore(), timeUsed);
             CustomDialog.showMessage(
                 this,
                 "Selamat, Menang!",
