@@ -5,6 +5,8 @@ import java.awt.event.*;
 import javax.swing.*;
 import javax.swing.border.*;
 
+import tilematch.model.Player;
+
 public class AuthPanel extends JPanel {
     private static final Color BG_CARD = new Color(252, 249, 242, 242);
     private static final Color BORDER_SOFT = new Color(216, 206, 190);
@@ -12,13 +14,13 @@ public class AuthPanel extends JPanel {
     private static final Color BTN_BLUE = new Color(212, 228, 246);
     private static final Color TEXT_DARK = new Color(68, 58, 52);
     private static final Color TEXT_MUTED = new Color(120, 110, 102);
-
+    
     public AuthPanel(MainFrame frame) {
         setOpaque(false);
         setPreferredSize(new Dimension(430, 440));
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(new EmptyBorder(32, 44, 32, 44));
-
+        
         // 4 Preview Tile Bunga di atas judul (sudah rounded 2.5D)
         JPanel previewRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
         previewRow.setOpaque(false);
@@ -56,18 +58,22 @@ public class AuthPanel extends JPanel {
             String name = txtUsername.getText().trim();
             String pass = new String(txtPassword.getPassword());
 
-            if (name.isEmpty() || name.equals("Masukkan Nama") || pass.isEmpty() || pass.equals("Masukkan Password")) {
+            if (name.isEmpty() || name.equals("Masukkan Nama")
+                    || pass.isEmpty() || pass.equals("Masukkan Password")) {
                 CustomDialog.showMessage(this, "Peringatan", "Nama dan password wajib diisi!", false);
                 return;
             }
 
-            String validPlayer = frame.loginUser(name, pass);
+            Player validPlayer = frame.loginPlayer(name, pass);
+
             if (validPlayer != null) {
                 txtPassword.setText("");
                 setupPasswordPlaceholder(txtPassword, "Masukkan Password");
-                frame.showMenuScreen(validPlayer);
+                frame.showMenuScreen(validPlayer.getPlayerName());
             } else {
-                CustomDialog.showMessage(this, "Login Gagal", "Nama belum terdaftar atau password salah!", false);            }
+                CustomDialog.showMessage(this, "Login Gagal",
+                        "Nama belum terdaftar atau password salah!", false);
+            }
         });
 
         // Tombol Register
@@ -89,6 +95,7 @@ public class AuthPanel extends JPanel {
                 CustomDialog.showMessage(this, "Nama Sudah Dipakai", "Nama '" + name + "' sudah ada! Gunakan nama yang berbeda.", false);
             }
         });
+
         previewRow.setMaximumSize(new Dimension(320, 62));
 
         add(previewRow);

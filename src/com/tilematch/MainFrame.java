@@ -1,9 +1,10 @@
 package tilematch;
 
 import java.awt.*;
-import java.util.HashMap;
-import java.util.Map;
+import java.sql.SQLException;
 import javax.swing.*;
+import tilematch.dao.PlayerDAO;
+import tilematch.model.Player;
 
 public class MainFrame extends JFrame {
     private CardLayout cardLayout = new CardLayout();
@@ -13,10 +14,11 @@ public class MainFrame extends JFrame {
     // Penanda apakah sedang di layar bermain atau menu/auth
     private boolean isPlaying = false;
 
-    // Data akun pemain tersimpan di sini agar bisa diakses semua layar
-    private Map<String, String> accounts = new HashMap<>();
-    private Map<String, String> displayNames = new HashMap<>();
-    private String currentPlayer = "Tamu";
+    // Akses database player
+    private final PlayerDAO playerDao = new PlayerDAO();
+
+    // Sesi pemain yang sedang login (null = belum login)
+    private Player currentPlayer = null;
 
     private AuthPanel authPanel;
     private MenuPanel menuPanel;
@@ -73,13 +75,13 @@ public class MainFrame extends JFrame {
 
     // --- Method Navigasi Antar Layar ---
     public void showAuthScreen() {
+        currentPlayer = null; // sesi dibersihkan saat logout / kembali ke layar login
         isPlaying = false;
         bgPanel.repaint();
         cardLayout.show(mainContainer, "AUTH");
     }
 
     public void showMenuScreen(String playerName) {
-        this.currentPlayer = playerName;
         menuPanel.setPlayerName(playerName);
         isPlaying = false;
         bgPanel.repaint();
@@ -93,27 +95,44 @@ public class MainFrame extends JFrame {
         cardLayout.show(mainContainer, "GAME");
     }
 
-    // --- Logika Register & Login ---
+    // --- Sesi Pemain ---
+    public String getCurrentPlayer() {
+        return currentPlayer != null ? currentPlayer.getPlayerName() : "Tamu";
+    }
+
+    public int getCurrentPlayerId() {
+        return currentPlayer != null ? currentPlayer.getPlayerId() : -1;
+    }
+
+    public boolean isLoggedIn() {
+        return currentPlayer != null;
+    }
+
+    // --- Logika Register & Login (sumber data: database) ---
     public boolean registerUser(String rawName, String password) {
-        String key = rawName.trim().toLowerCase();
-        if (accounts.containsKey(key)) {
+        String playerName = rawName.trim();
+        try {
+            if (playerDao.isUsernameTaken(playerName)) {
+                return false;
+            }
+            return playerDao.registerPlayer(new Player(0, playerName, password));
+        } catch (SQLException e) {
+            System.err.println("Registrasi gagal: " + e.getMessage());
             return false;
         }
-        accounts.put(key, password);
-        displayNames.put(key, rawName.trim());
-        return true;
     }
 
-    public String loginUser(String rawName, String password) {
-        String key = rawName.trim().toLowerCase();
-        if (accounts.containsKey(key) && accounts.get(key).equals(password)) {
-            return displayNames.get(key);
+    public Player loginPlayer(String rawName, String password) {
+        try {
+            Player player = playerDao.loginPlayer(rawName.trim(), password);
+            if (player != null) {
+                currentPlayer = player; // simpan id & nama pemain yang login
+            }
+            return player;
+        } catch (SQLException e) {
+            System.err.println("Login gagal: " + e.getMessage());
+            return null;
         }
-        return null;
-    }
-
-    public String getCurrentPlayer() {
-        return currentPlayer;
     }
 
     public static void main(String[] args) {
