@@ -4,7 +4,6 @@ import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
 import javax.swing.border.*;
-
 import tilematch.model.Player;
 
 public class AuthPanel extends JPanel {
@@ -14,30 +13,23 @@ public class AuthPanel extends JPanel {
     private static final Color BTN_BLUE = new Color(212, 228, 246);
     private static final Color TEXT_DARK = new Color(68, 58, 52);
     private static final Color TEXT_MUTED = new Color(120, 110, 102);
-    
+
     public AuthPanel(MainFrame frame) {
         setOpaque(false);
         setPreferredSize(new Dimension(430, 440));
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(new EmptyBorder(32, 44, 32, 44));
-        
-        // 4 Preview Tile Bunga di atas judul (sudah rounded 2.5D)
-        JPanel previewRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
-        previewRow.setOpaque(false);
-        String[] tilePaths = {
-            "assets/tiles/tile_cherry_blossom.png",
-            "assets/tiles/tile_sunflower.png",
-            "assets/tiles/tile_lavender.png",
-            "assets/tiles/tile_hydrangea.png"
-        };
-        for (String path : tilePaths) {
-            previewRow.add(createRoundedTileBox(path));
-        }
 
-        // Judul & Subjudul
-        JLabel titleLabel = new JLabel("Tile Match");
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 32));
-        titleLabel.setForeground(TEXT_DARK);
+        // Logo Header
+        JLabel titleLabel = new JLabel("", SwingConstants.CENTER);
+        ImageIcon rawHeader = new ImageIcon("assets/header_mainMenu.png");
+        if (rawHeader.getIconWidth() > 0) {
+            titleLabel.setIcon(new ImageIcon(rawHeader.getImage().getScaledInstance(130, 130, Image.SCALE_SMOOTH)));
+        } else {
+            titleLabel.setText("Tile Match");
+            titleLabel.setFont(new Font("SansSerif", Font.BOLD, 32));
+            titleLabel.setForeground(TEXT_DARK);
+        }
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel subTitleLabel = new JLabel("Masuk atau Daftar Akun Pemain");
@@ -52,7 +44,7 @@ public class AuthPanel extends JPanel {
         JPasswordField txtPassword = new JPasswordField();
         setupPasswordPlaceholder(txtPassword, "Masukkan Password");
 
-        // Tombol Login
+        // Tombol Login (data dari database)
         JButton btnLogin = createButton("Login", BTN_PINK, new Dimension(240, 42), 14);
         btnLogin.addActionListener(e -> {
             String name = txtUsername.getText().trim();
@@ -96,12 +88,8 @@ public class AuthPanel extends JPanel {
             }
         });
 
-        previewRow.setMaximumSize(new Dimension(320, 62));
-
-        add(previewRow);
-        add(Box.createVerticalStrut(30));
         add(titleLabel);
-        add(Box.createVerticalStrut(4));
+        add(Box.createVerticalStrut(6));
         add(subTitleLabel);
         add(Box.createVerticalStrut(18));
         add(txtUsername);
@@ -123,39 +111,6 @@ public class AuthPanel extends JPanel {
         g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 32, 32);
         g2.dispose();
         super.paintComponent(g);
-    }
-
-    private JLabel createRoundedTileBox(String path) {
-        JLabel box = new JLabel("", SwingConstants.CENTER) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int w = getWidth();
-                int h = getHeight();
-                int radius = 14;
-
-                g2.setColor(BORDER_SOFT);
-                g2.fillRoundRect(0, 3, w, h - 3, radius, radius);
-
-                g2.setColor(new Color(253, 250, 245));
-                g2.fillRoundRect(0, 0, w, h - 3, radius, radius);
-
-                g2.setColor(new Color(230, 222, 210));
-                g2.drawRoundRect(0, 0, w - 1, h - 4, radius, radius);
-
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        box.setPreferredSize(new Dimension(50, 54));
-        box.setOpaque(false);
-
-        ImageIcon icon = new ImageIcon(path);
-        if (icon.getIconWidth() > 0) {
-            box.setIcon(new ImageIcon(icon.getImage().getScaledInstance(34, 34, Image.SCALE_SMOOTH)));
-        }
-        return box;
     }
 
     private void setupPlaceholder(JTextField field, String placeholder) {
@@ -215,42 +170,43 @@ public class AuthPanel extends JPanel {
         });
     }
 
-    private JButton createButton(String text, Color bg, Dimension size, int fontSize) {
-        JButton btn = new JButton(text) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        private JButton createButton(String text, Color bg, Dimension size, int fontSize) {
+            JButton btn = new JButton(text) {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-                int w = getWidth();
-                int h = getHeight();
-                int radius = 18;
-                int shadow = 3;
+                    int w = getWidth();
+                    int h = getHeight();
+                    int radius = 18;
+                    int shadow = 3;
 
-                Color fill = getModel().isRollover() ? bg.brighter() : bg;
-                int yOffset = getModel().isPressed() ? 2 : 0;
+                    Color fill = getModel().isRollover() ? bg.brighter() : bg;
+                    int yOffset = getModel().isPressed() ? 2 : 0;
 
-                g2.setColor(bg.darker());
-                g2.fillRoundRect(0, shadow, w, h - shadow, radius, radius);
+                    g2.setColor(bg.darker());
+                    g2.fillRoundRect(0, shadow, w, h - shadow, radius, radius);
 
-                g2.setColor(fill);
-                g2.fillRoundRect(0, yOffset, w, h - shadow, radius, radius);
+                    g2.setColor(fill);
+                    g2.fillRoundRect(0, yOffset, w, h - shadow, radius, radius);
 
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
+                    g2.dispose();
+                    super.paintComponent(g);
+                }
+            };
 
-        btn.setPreferredSize(size);
-        btn.setMaximumSize(size);
-        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btn.setForeground(TEXT_DARK);
-        btn.setFont(new Font("SansSerif", Font.BOLD, fontSize));
-        btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
-        btn.setContentAreaFilled(false);
-        btn.setOpaque(false);
-        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        return btn;
+            btn.setPreferredSize(size);
+            btn.setMaximumSize(size);
+            btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+            btn.setForeground(TEXT_DARK);
+            btn.setFont(new Font("SansSerif", Font.BOLD, fontSize));
+            btn.setFocusPainted(false);
+            btn.setBorderPainted(false);
+            btn.setContentAreaFilled(false);
+            btn.setOpaque(false);
+            btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+            btn.addActionListener(e -> SoundManager.playSFX("sfx_click.wav"));
+            return btn;
+        }
     }
-}
