@@ -53,17 +53,30 @@ public class GameHistoryDAO {
         return list;
     }
 
-    // Leaderboard: skor tertinggi, lalu durasi tercepat, lalu waktu terbaru
-    public List<GameHistory> getLeaderboard(int limit) throws SQLException {
+    // Leaderboard per mode: hanya SATU skor terbaik untuk setiap pemain.
+    // Skor terbaik = skor tertinggi; jika sama, durasi tercepat; jika masih sama, yang terbaru.
+    // Hasil diurutkan dengan aturan yang sama.
+    public List<GameHistory> getLeaderboardByMode(String difficulty, int limit) throws SQLException {
         String sql = "SELECT gh.history_id, gh.player_id, p.player_name, gh.difficulty, "
                    + "gh.score, gh.time_used, gh.played_at "
                    + "FROM gamehistory gh JOIN player p ON gh.player_id = p.player_id "
+                   + "WHERE gh.difficulty = ? "
+                   + "AND NOT EXISTS ( "
+                   + "  SELECT 1 FROM gamehistory b "
+                   + "  WHERE b.player_id = gh.player_id AND b.difficulty = gh.difficulty "
+                   + "  AND (b.score > gh.score "
+                   + "    OR (b.score = gh.score AND b.time_used < gh.time_used) "
+                   + "    OR (b.score = gh.score AND b.time_used = gh.time_used AND b.played_at > gh.played_at) "
+                   + "    OR (b.score = gh.score AND b.time_used = gh.time_used AND b.played_at = gh.played_at "
+                   + "        AND b.history_id > gh.history_id)) "
+                   + ") "
                    + "ORDER BY gh.score DESC, gh.time_used ASC, gh.played_at DESC "
                    + "LIMIT ?";
         List<GameHistory> list = new ArrayList<>();
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement st = conn.prepareStatement(sql)) {
-            st.setInt(1, limit);
+            st.setString(1, difficulty);
+            st.setInt(2, limit);
             try (ResultSet rs = st.executeQuery()) {
                 while (rs.next()) {
                     list.add(new GameHistory(

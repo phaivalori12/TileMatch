@@ -103,7 +103,7 @@ public class MenuPanel extends JPanel {
         );
         
         JButton btnLeaderboard = createButton("Leaderboard", BTN_PURPLE, new Dimension(145, 36), 13);
-        btnLeaderboard.addActionListener(e -> JOptionPane.showMessageDialog(this, "Halaman Leaderboard"));
+        btnLeaderboard.addActionListener(e -> new LeaderboardDialog(frame, selectedMode).setVisible(true));
 
         bottomBtnRow.add(btnHowTo);
         bottomBtnRow.add(btnHistory);
@@ -142,41 +142,41 @@ public class MenuPanel extends JPanel {
     }
 
     // Kotak preview bunga sudut membulat dengan efek 2.5D tipis
-    private JLabel createRoundedTileBox(String path) {
-        JLabel box = new JLabel("", SwingConstants.CENTER) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int w = getWidth();
-                int h = getHeight();
-                int radius = 14;
+    // private JLabel createRoundedTileBox(String path) {
+    //     JLabel box = new JLabel("", SwingConstants.CENTER) {
+    //         @Override
+    //         protected void paintComponent(Graphics g) {
+    //             Graphics2D g2 = (Graphics2D) g.create();
+    //             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    //             int w = getWidth();
+    //             int h = getHeight();
+    //             int radius = 14;
 
-                // Bayangan bawah 2.5D
-                g2.setColor(BORDER_SOFT);
-                g2.fillRoundRect(0, 3, w, h - 3, radius, radius);
+    //             // Bayangan bawah 2.5D
+    //             g2.setColor(BORDER_SOFT);
+    //             g2.fillRoundRect(0, 3, w, h - 3, radius, radius);
 
-                // Permukaan tile putih krem
-                g2.setColor(new Color(253, 250, 245));
-                g2.fillRoundRect(0, 0, w, h - 3, radius, radius);
+    //             // Permukaan tile putih krem
+    //             g2.setColor(new Color(253, 250, 245));
+    //             g2.fillRoundRect(0, 0, w, h - 3, radius, radius);
 
-                // Garis tepi membulat halus
-                g2.setColor(new Color(230, 222, 210));
-                g2.drawRoundRect(0, 0, w - 1, h - 4, radius, radius);
+    //             // Garis tepi membulat halus
+    //             g2.setColor(new Color(230, 222, 210));
+    //             g2.drawRoundRect(0, 0, w - 1, h - 4, radius, radius);
 
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        box.setPreferredSize(new Dimension(50, 54));
-        box.setOpaque(false);
+    //             g2.dispose();
+    //             super.paintComponent(g);
+    //         }
+    //     };
+    //     box.setPreferredSize(new Dimension(50, 54));
+    //     box.setOpaque(false);
 
-        ImageIcon icon = new ImageIcon(path);
-        if (icon.getIconWidth() > 0) {
-            box.setIcon(scalePreservingRatio(icon, 38, 38));
-        }
-        return box;
-    }
+    //     ImageIcon icon = new ImageIcon(path);
+    //     if (icon.getIconWidth() > 0) {
+    //         box.setIcon(scalePreservingRatio(icon, 38, 38));
+    //     }
+    //     return box;
+    // }
 
     private ImageIcon scalePreservingRatio(ImageIcon raw, int maxW, int maxH) {
         int w = raw.getIconWidth();
