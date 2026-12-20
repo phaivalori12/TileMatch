@@ -1,4 +1,4 @@
-package tilematch;
+package tilematch.ui;
 
 import java.awt.*;
 import java.sql.SQLException;
@@ -10,6 +10,7 @@ import tilematch.dao.GameHistoryDAO;
 import tilematch.dao.PlayerDAO;
 import tilematch.model.GameHistory;
 import tilematch.model.Player;
+import tilematch.util.SoundManager;
 
 public class MainFrame extends JFrame {
     private CardLayout cardLayout = new CardLayout();
@@ -23,8 +24,9 @@ public class MainFrame extends JFrame {
     private final PlayerDAO playerDao = new PlayerDAO();
     private final GameHistoryDAO historyDao = new GameHistoryDAO();
 
-    // Sesi pemain yang sedang login (null = belum login)
-    private Player currentPlayer = null;
+    // Sesi pemain yang sedang login (null = belum login).
+    // volatile karena ditulis dari thread login dan dibaca dari EDT.
+    private volatile Player currentPlayer = null;
 
     private AuthPanel authPanel;
     private MenuPanel menuPanel;
@@ -53,7 +55,7 @@ public class MainFrame extends JFrame {
                 if (activeBg != null && activeBg.getWidth(null) > 0) {
                     g.drawImage(activeBg, 0, 0, getWidth(), getHeight(), this);
                 } else {
-                    g.setColor(new Color(242, 245, 235));
+                    g.setColor(Theme.BG_FALLBACK);
                     g.fillRect(0, 0, getWidth(), getHeight());
                 }
             }
@@ -109,11 +111,13 @@ public class MainFrame extends JFrame {
 
     // --- Sesi Pemain ---
     public String getCurrentPlayer() {
-        return currentPlayer != null ? currentPlayer.getPlayerName() : "Tamu";
+        Player p = currentPlayer;
+        return p != null ? p.getPlayerName() : "Tamu";
     }
 
     public int getCurrentPlayerId() {
-        return currentPlayer != null ? currentPlayer.getPlayerId() : -1;
+        Player p = currentPlayer;
+        return p != null ? p.getPlayerId() : -1;
     }
 
     public boolean isLoggedIn() {
@@ -121,6 +125,7 @@ public class MainFrame extends JFrame {
     }
 
     // --- Logika Register & Login (sumber data: database) ---
+    // Method ini blocking, jadi HARUS dipanggil dari background thread (lihat AuthPanel)
     public boolean registerUser(String rawName, String password) {
         String playerName = rawName.trim();
         try {
@@ -149,22 +154,28 @@ public class MainFrame extends JFrame {
 
     // --- Riwayat Permainan (sumber data: database) ---
 
-    // Menyimpan hasil permainan untuk pemain yang sedang login.
+    // Menyimpan hasil permainan untuk pemain yang sedang login, di thread terpisah.
     // Parameter playerName dipertahankan agar pemanggilan lama tetap valid;
     // yang dipakai tetap ID dari sesi login.
     public void addHistory(String playerName, String mode, int score, int timeUsedSec) {
         if (!isLoggedIn()) {
             return;
         }
-        try {
-            historyDao.saveGameHistory(new GameHistory(getCurrentPlayerId(), mode, score, timeUsedSec));
-        } catch (SQLException e) {
-            System.err.println("Gagal menyimpan riwayat permainan: " + e.getMessage());
-        }
+        // Objek dibuat sekarang di EDT, jadi aman kalau pemain logout sebelum thread selesai
+        final GameHistory history = new GameHistory(getCurrentPlayerId(), mode, score, timeUsedSec);
+
+        Runnable task = () -> {
+            try {
+                historyDao.saveGameHistory(history);
+            } catch (SQLException e) {
+                System.err.println("Gagal menyimpan riwayat permainan: " + e.getMessage());
+            }
+        };
+        new Thread(task, "save-history-thread").start();
     }
 
     // Mengambil riwayat pemain yang sedang login, format sesuai HistoryDialog:
-    // { Mode, Skor, Waktu, Tanggal }
+    // { Mode, Skor, Waktu, Tanggal }. Blocking, panggil dari background thread (lihat MenuPanel).
     public List<String[]> getHistoryForCurrentPlayer() {
         List<String[]> rows = new ArrayList<>();
         if (!isLoggedIn()) {
@@ -193,9 +204,5 @@ public class MainFrame extends JFrame {
         return h.getPlayedAt() != null
                 ? h.getPlayedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
                 : "-";
-    }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
     }
 }
