@@ -140,32 +140,47 @@ public class LeaderboardDialog extends JDialog {
             t.setActive(t.getMode().equals(mode));
         }
         model.setRowCount(0);
+        lblMessage.setText("Memuat leaderboard " + mode + "...");
+        centerLayout.show(centerContent, "MESSAGE");
 
-        try {
-            List<GameHistory> list = historyDao.getLeaderboardByMode(mode, TOP_LIMIT);
-            if (list.isEmpty()) {
-                lblMessage.setText("Belum ada skor untuk mode " + mode + ".");
-                centerLayout.show(centerContent, "MESSAGE");
-                return;
+        // Penerapan abstract class SwingWorker
+        SwingWorker<List<GameHistory>, Void> worker = new SwingWorker<List<GameHistory>, Void>() {
+            @Override
+            protected List<GameHistory> doInBackground() throws Exception {
+                // Dijalankan di background thread (tidak membuat UI lag)
+                return historyDao.getLeaderboardByMode(mode, TOP_LIMIT);
             }
-            int rank = 1;
-            for (GameHistory h : list) {
-                model.addRow(new String[] {
-                    String.valueOf(rank++),
-                    h.getPlayerName(),
-                    String.valueOf(h.getScore()),
-                    String.format("%02d:%02d", h.getTimeUsed() / 60, h.getTimeUsed() % 60),
-                    h.getPlayedAt() != null
-                        ? h.getPlayedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-                        : "-"
-                });
+
+            @Override
+            protected void done() {
+                // Dijalankan kembali di UI thread (aman untuk update JTable)
+                try {
+                    List<GameHistory> list = get();
+                    if (list.isEmpty()) {
+                        lblMessage.setText("Belum ada skor untuk mode " + mode + ".");
+                        centerLayout.show(centerContent, "MESSAGE");
+                        return;
+                    }
+                    int rank = 1;
+                    DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+                    for (GameHistory h : list) {
+                        model.addRow(new String[] {
+                            String.valueOf(rank++),
+                            h.getPlayerName(),
+                            String.valueOf(h.getScore()),
+                            String.format("%02d:%02d", h.getTimeUsed() / 60, h.getTimeUsed() % 60),
+                            h.getPlayedAt() != null ? h.getPlayedAt().format(fmt) : "-"
+                        });
+                    }
+                    centerLayout.show(centerContent, "TABLE");
+                } catch (Exception e) {
+                    System.err.println("Gagal memuat leaderboard: " + e.getMessage());
+                    lblMessage.setText("Gagal memuat leaderboard. Periksa koneksi database.");
+                    centerLayout.show(centerContent, "MESSAGE");
+                }
             }
-            centerLayout.show(centerContent, "TABLE");
-        } catch (SQLException e) {
-            System.err.println("Gagal memuat leaderboard: " + e.getMessage());
-            lblMessage.setText("Gagal memuat leaderboard. Periksa koneksi database.");
-            centerLayout.show(centerContent, "MESSAGE");
-        }
+        };
+        worker.execute();
     }
 
     private JTable createStyledTable(DefaultTableModel tableModel) {

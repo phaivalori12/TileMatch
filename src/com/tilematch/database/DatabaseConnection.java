@@ -5,10 +5,11 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DatabaseConnection {
-   public static Connection getConnection() throws SQLException {
-        String url = "jdbc:mysql://localhost:3306/tilematch_db";
-        String username = "root";
-        String password = "";
+    private static String url = "jdbc:mysql://localhost:3306/tilematch_db";
+    private static String username = "root";
+    private static String password = "";
+
+    public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(url, username, password);
     }
 }
