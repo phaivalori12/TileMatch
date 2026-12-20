@@ -1,4 +1,4 @@
-package tilematch;
+package tilematch.model;
 
 public class Tile {
     private int id;
@@ -41,6 +41,12 @@ public class Tile {
 
     public int getLayer() {
         return layer;
+    }
+
+    public void setPosition(int row, int col, int layer) {
+        this.row = row;
+        this.col = col;
+        this.layer = layer;
     }
 
     public boolean isMatched() {

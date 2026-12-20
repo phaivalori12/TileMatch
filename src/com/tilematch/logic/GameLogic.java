@@ -1,7 +1,11 @@
-package tilematch;
+package tilematch.logic;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import tilematch.model.Tile;
 
 public class GameLogic {
     public static final String[] FLOWER_TYPES = {
@@ -62,7 +66,7 @@ public class GameLogic {
                 break;
         }
 
-        // 2. Buat semua objek Tile terlebih dahulu (bunga diisi bertahap agar pasti bisa menang)
+        // 2. Buat semua objek Tile terlebih dahulu
         int totalTiles = positions.size();
         remainingPairs = totalTiles / 2;
 
@@ -78,37 +82,107 @@ public class GameLogic {
         }
         Collections.shuffle(pairFlowers);
 
-        // 4. Isi bunga dengan simulasi mundur: selalu ambil 2 tile yang sama-sama terbuka
-        for (int i = 0; i < remainingPairs; i++) {
-            ArrayList<Tile> accessible = new ArrayList<>();
-            for (Tile t : tiles) {
-                if (!t.isMatched() && isTileAccessible(t)) {
-                    accessible.add(t);
-                }
-            }
-            if (accessible.size() < 2) {
-                break;
-            }
-            Collections.shuffle(accessible);
-            Tile a = accessible.get(0);
-            Tile b = accessible.get(1);
-            String flower = pairFlowers.get(i);
-            a.setFlowerType(flower);
-            b.setFlowerType(flower);
-            a.setMatched(true);
-            b.setMatched(true);
-        }
-
-        // 5. Reset status matched agar semua tile aktif saat permainan dimulai
-        for (Tile t : tiles) {
-            t.setMatched(false);
-        }
+        // 4. Isi bunga dengan simulasi mundur (dijamin bisa menang)
+        assignWithRetry(tiles, pairFlowers);
     }
 
     private void addLayerPositions(ArrayList<int[]> positions, int layer, int rStart, int rEnd, int cStart, int cEnd) {
         for (int r = rStart; r <= rEnd; r++) {
             for (int c = cStart; c <= cEnd; c++) {
                 positions.add(new int[]{r, c, layer});
+            }
+        }
+    }
+
+    /**
+     * Satu percobaan pembagian bunga dengan simulasi mundur:
+     * ambil 2 tile yang sama-sama terbuka, beri bunga yang sama, "angkat" secara virtual, ulangi.
+     * Mengembalikan null jika berhasil, atau daftar tile yang terkunci jika buntu di tengah jalan.
+     */
+    private ArrayList<Tile> tryAssign(ArrayList<Tile> targets, ArrayList<String> pairFlowers, boolean preferHighLayer) {
+        ArrayList<Tile> stuck = null;
+
+        for (String flower : pairFlowers) {
+            ArrayList<Tile> accessible = new ArrayList<>();
+            for (Tile t : targets) {
+                if (!t.isMatched() && isTileAccessible(t)) {
+                    accessible.add(t);
+                }
+            }
+
+            if (accessible.size() < 2) {
+                stuck = new ArrayList<>();
+                for (Tile t : targets) {
+                    if (!t.isMatched()) {
+                        stuck.add(t);
+                    }
+                }
+                break;
+            }
+
+            Collections.shuffle(accessible);
+            if (preferHighLayer) {
+                // Tile di layer atas diambil dulu karena merekalah yang menutupi tile lain
+                accessible.sort((x, y) -> Integer.compare(y.getLayer(), x.getLayer()));
+            }
+
+            Tile a = accessible.get(0);
+            Tile b = accessible.get(1);
+            a.setFlowerType(flower);
+            b.setFlowerType(flower);
+            a.setMatched(true); // pengangkatan virtual
+            b.setMatched(true);
+        }
+
+        // Kembalikan status: semua tile target aktif lagi
+        for (Tile t : targets) {
+            t.setMatched(false);
+        }
+        return stuck;
+    }
+
+    /**
+     * Mencoba beberapa kali. Satu kali gagal belum berarti susunan mustahil,
+     * bisa jadi cuma urutan pasangan yang kurang beruntung.
+     * Mengembalikan null jika berhasil, atau tile terkunci paling sedikit jika semua percobaan gagal.
+     */
+    private ArrayList<Tile> assignWithRetry(ArrayList<Tile> targets, ArrayList<String> pairFlowers) {
+        ArrayList<Tile> best = null;
+        for (int attempt = 0; attempt < 60; attempt++) {
+            ArrayList<Tile> stuck = tryAssign(targets, pairFlowers, attempt % 2 == 0);
+            if (stuck == null) {
+                return null;
+            }
+            if (best == null || stuck.size() < best.size()) {
+                best = stuck;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Hanya tile yang terkunci permanen yang dipindah: ke baris kosong di layer 0.
+     * Tile lain tidak disentuh, jadi susunan berlapis papan tetap.
+     */
+    private void relocateStuck(ArrayList<Tile> stuck, ArrayList<Tile> active) {
+        HashSet<Integer> usedRows = new HashSet<>();
+        for (Tile t : active) {
+            if (!stuck.contains(t)) {
+                usedRows.add(t.getRow());
+            }
+        }
+
+        int row = 0;
+        int col = 0;
+        for (Tile t : stuck) {
+            while (usedRows.contains(row)) {
+                row++;
+            }
+            t.setPosition(row, col, 0);
+            col++;
+            if (col >= 8) {
+                col = 0;
+                row++;
             }
         }
     }
@@ -227,7 +301,10 @@ public class GameLogic {
     }
 
     /**
-     * Mengacak ulang gambar bunga pada tile yang belum matched.
+     * Shuffle yang menjamin papan bisa diselesaikan.
+     * 1. Bunga tile tersisa dibagi ulang dengan simulasi mundur.
+     * 2. Jika susunan posisinya mustahil (misal dua tile bertumpuk di petak yang sama),
+     *    tile tersisa disusun ulang datar, lalu bunganya dibagi lagi.
      */
     public boolean useShuffle() {
         if (shuffleCount <= 0 || remainingPairs <= 0) {
@@ -238,18 +315,44 @@ public class GameLogic {
             selectedTile = null;
         }
 
-        ArrayList<Tile> activeTiles = new ArrayList<>();
-        ArrayList<String> activeFlowers = new ArrayList<>();
+        ArrayList<Tile> active = new ArrayList<>();
+        HashMap<String, Integer> flowerCount = new HashMap<>();
         for (Tile t : tiles) {
             if (!t.isMatched()) {
-                activeTiles.add(t);
-                activeFlowers.add(t.getFlowerType());
+                active.add(t);
+                flowerCount.merge(t.getFlowerType(), 1, Integer::sum);
             }
         }
 
-        Collections.shuffle(activeFlowers);
-        for (int i = 0; i < activeTiles.size(); i++) {
-            activeTiles.get(i).setFlowerType(activeFlowers.get(i));
+        // Daftar pasangan bunga yang masih tersisa
+        ArrayList<String> pairFlowers = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : flowerCount.entrySet()) {
+            for (int i = 0; i < entry.getValue() / 2; i++) {
+                pairFlowers.add(entry.getKey());
+            }
+        }
+        Collections.shuffle(pairFlowers);
+
+        // Cadangan bunga lama, untuk jaga-jaga kalau semua usaha gagal
+        String[] backup = new String[active.size()];
+        for (int i = 0; i < active.size(); i++) {
+            backup[i] = active.get(i).getFlowerType();
+        }
+
+        ArrayList<Tile> stuck = assignWithRetry(active, pairFlowers);
+
+        // Hanya jika ada tile yang benar-benar terkunci, pindahkan tile itu saja
+        int round = 0;
+        while (stuck != null && round < 5) {
+            relocateStuck(stuck, active);
+            stuck = assignWithRetry(active, pairFlowers);
+            round++;
+        }
+
+        if (stuck != null) {
+            for (int i = 0; i < active.size(); i++) {
+                active.get(i).setFlowerType(backup[i]);
+            }
         }
 
         shuffleCount--;

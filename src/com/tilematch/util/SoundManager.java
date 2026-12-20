@@ -1,4 +1,4 @@
-package tilematch;
+package tilematch.util;
 
 import java.io.File;
 import javax.sound.sampled.AudioFormat;
@@ -6,6 +6,7 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import javax.sound.sampled.FloatControl;
+import javax.sound.sampled.LineEvent;
 
 public class SoundManager {
     private static Clip bgmClip;
@@ -54,30 +55,45 @@ public class SoundManager {
         }
     }
 
+    // SFX dijalankan di thread terpisah supaya klik tombol tidak menunggu proses buka file audio
     public static void playSFX(String fileName) {
         if (muted) {
             return;
         }
+        Thread t = new Thread(new SfxTask(fileName), "sfx-thread");
+        t.setDaemon(true); // tidak menahan aplikasi saat ditutup
+        t.start();
+    }
 
-        File file = new File("assets/sounds/" + fileName);
-        if (!file.exists()) {
-            return;
+    // Tugas yang dijalankan di thread terpisah
+    private static class SfxTask implements Runnable {
+        private final String fileName;
+
+        SfxTask(String fileName) {
+            this.fileName = fileName;
         }
 
-        try {
-            AudioInputStream rawStream = AudioSystem.getAudioInputStream(file);
-            AudioInputStream pcmStream = toPcm16(rawStream);
-            Clip clip = AudioSystem.getClip();
-            clip.open(pcmStream);
-            setClipVolume(clip, -6.0f);
-            clip.addLineListener(event -> {
-                if (event.getType() == javax.sound.sampled.LineEvent.Type.STOP) {
-                    clip.close();
-                }
-            });
-            clip.start();
-        } catch (Exception e) {
-            System.err.println("Gagal memutar SFX (" + fileName + "): " + e.getMessage());
+        @Override
+        public void run() {
+            File file = new File("assets/sounds/" + fileName);
+            if (!file.exists()) {
+                return;
+            }
+            try {
+                AudioInputStream rawStream = AudioSystem.getAudioInputStream(file);
+                AudioInputStream pcmStream = toPcm16(rawStream);
+                Clip clip = AudioSystem.getClip();
+                clip.open(pcmStream);
+                setClipVolume(clip, -6.0f);
+                clip.addLineListener(event -> {
+                    if (event.getType() == LineEvent.Type.STOP) {
+                        clip.close();
+                    }
+                });
+                clip.start();
+            } catch (Exception e) {
+                System.err.println("Gagal memutar SFX (" + fileName + "): " + e.getMessage());
+            }
         }
     }
 
