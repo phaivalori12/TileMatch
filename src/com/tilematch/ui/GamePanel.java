@@ -1,4 +1,4 @@
-package tilematch;
+package tilematch.ui;
 
 import java.awt.*;
 import java.awt.event.*;
@@ -7,18 +7,12 @@ import java.util.HashMap;
 import java.util.Iterator;
 import javax.swing.*;
 import javax.swing.border.*;
+import tilematch.logic.GameLogic;
+import tilematch.model.Tile;
+import tilematch.ui.dialog.CustomDialog;
+import tilematch.util.SoundManager;
 
 public class GamePanel extends JPanel {
-    private static final Color CARD_SURFACE = new Color(252, 249, 242, 242);
-    private static final Color CARD_BORDER = new Color(216, 206, 190);
-    private static final Color BTN_CREAM = new Color(245, 240, 230);
-    private static final Color BTN_YELLOW = new Color(252, 240, 198);
-    private static final Color BTN_PINK = new Color(246, 214, 224);
-    private static final Color BTN_GREEN = new Color(214, 235, 214);
-    private static final Color BTN_PURPLE = new Color(226, 214, 242);
-    private static final Color TEXT_DARK = new Color(68, 58, 52);
-    private static final Color TEXT_MUTED = new Color(120, 110, 102);
-
     private static final int TILE_W = 60;
     private static final int TILE_H = 68;
     private static final int TILE_GAP = 6;
@@ -110,8 +104,6 @@ public class GamePanel extends JPanel {
 
         lblModeTitle.setText(logic.getCurrentMode());
         btnPause.setText("Pause");
-        btnHint.setEnabled(true);
-        btnShuffle.setEnabled(true);
 
         updateHud();
         updateTimerUI();
@@ -250,27 +242,26 @@ public class GamePanel extends JPanel {
 
                 Color cardBg;
                 Color borderColor;
-                Color shadowColor = new Color(188, 176, 158);
 
                 if (tile.isSelected()) {
-                    cardBg = new Color(255, 236, 242);
-                    borderColor = new Color(217, 138, 156);
+                    cardBg = Theme.TILE_SELECTED_BG;
+                    borderColor = Theme.BORDER_SELECTED;
                 } else if (isHinted) {
-                    cardBg = new Color(255, 248, 212);
-                    borderColor = new Color(224, 170, 55);
+                    cardBg = Theme.TILE_HINT_BG;
+                    borderColor = Theme.TILE_HINT_BORDER;
                 } else if (!accessible) {
-                    cardBg = new Color(230, 224, 214);
-                    borderColor = new Color(196, 188, 174);
+                    cardBg = Theme.TILE_LOCKED_BG;
+                    borderColor = Theme.TILE_LOCKED_BORDER;
                 } else if (getModel().isRollover()) {
-                    cardBg = new Color(255, 255, 252);
-                    borderColor = new Color(190, 178, 160);
+                    cardBg = Theme.TILE_HOVER_BG;
+                    borderColor = Theme.TILE_HOVER_BORDER;
                 } else {
-                    cardBg = new Color(252, 249, 242);
-                    borderColor = new Color(210, 200, 184);
+                    cardBg = Theme.TILE_BG;
+                    borderColor = Theme.TILE_BORDER;
                 }
 
                 // Efek bayangan 2.5D di bawah tile
-                g2.setColor(shadowColor);
+                g2.setColor(Theme.TILE_SHADOW);
                 g2.fillRoundRect(0, shadow, w, h - shadow, radius, radius);
 
                 // Badan tile utama
@@ -328,7 +319,7 @@ public class GamePanel extends JPanel {
             SoundManager.stopBGM();
             SoundManager.playSFX("sfx_win.wav");
             int timeUsed = logic.getTotalSeconds() - timeLeftSeconds;
-                        frame.addHistory(frame.getCurrentPlayer(), logic.getCurrentMode(), logic.getScore(), timeUsed);
+            frame.addHistory(frame.getCurrentPlayer(), logic.getCurrentMode(), logic.getScore(), timeUsed);
             CustomDialog.showMessage(
                 this,
                 "Selamat, Menang!",
@@ -373,9 +364,9 @@ public class GamePanel extends JPanel {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(CARD_SURFACE);
+                g2.setColor(Theme.BG_CARD_ALPHA);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 22, 22);
-                g2.setColor(CARD_BORDER);
+                g2.setColor(Theme.BORDER_SOFT);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 22, 22);
                 g2.dispose();
             }
@@ -387,7 +378,7 @@ public class GamePanel extends JPanel {
         JPanel leftGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         leftGroup.setOpaque(false);
 
-        JButton btnMenu = createButton("← Menu", BTN_CREAM, new Dimension(88, 34), 12);
+        JButton btnMenu = new RoundedButton("← Menu", Theme.BTN_CREAM, new Dimension(88, 34), 12);
         btnMenu.addActionListener(e -> {
             SoundManager.stopBGM();
             if (gameTimer != null && gameTimer.isRunning()) {
@@ -397,8 +388,8 @@ public class GamePanel extends JPanel {
         });
 
         lblModeTitle = new JLabel("Garden Pavilion");
-        lblModeTitle.setFont(new Font("SansSerif", Font.BOLD, 15));
-        lblModeTitle.setForeground(TEXT_DARK);
+        lblModeTitle.setFont(Theme.bold(15));
+        lblModeTitle.setForeground(Theme.TEXT_DARK);
 
         leftGroup.add(btnMenu);
         leftGroup.add(lblModeTitle);
@@ -407,9 +398,9 @@ public class GamePanel extends JPanel {
         JPanel statsGroup = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         statsGroup.setOpaque(false);
 
-        lblScore = createStatPill("Skor: 0", BTN_YELLOW);
-        lblCombo = createStatPill("Combo: x0", BTN_PINK);
-        lblPairs = createStatPill("Pasangan: 24", BTN_GREEN);
+        lblScore = createStatPill("Skor: 0", Theme.BTN_YELLOW);
+        lblCombo = createStatPill("Combo: x0", Theme.BTN_PINK);
+        lblPairs = createStatPill("Pasangan: 24", Theme.BTN_GREEN);
 
         statsGroup.add(lblScore);
         statsGroup.add(lblCombo);
@@ -419,10 +410,10 @@ public class GamePanel extends JPanel {
         JPanel controlGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         controlGroup.setOpaque(false);
 
-        btnHint = createButton("Hint (3)", BTN_YELLOW, new Dimension(84, 34), 12);
-        btnShuffle = createButton("Shuffle (3)", BTN_PURPLE, new Dimension(96, 34), 12);
-        btnRestart = createButton("Restart", BTN_GREEN, new Dimension(80, 34), 12);
-        btnPause = createButton("Pause", BTN_PINK, new Dimension(76, 34), 12);
+        btnHint = new RoundedButton("Hint (3)", Theme.BTN_YELLOW, new Dimension(84, 34), 12);
+        btnShuffle = new RoundedButton("Shuffle (3)", Theme.BTN_PURPLE, new Dimension(96, 34), 12);
+        btnRestart = new RoundedButton("Restart", Theme.BTN_GREEN, new Dimension(80, 34), 12);
+        btnPause = new RoundedButton("Pause", Theme.BTN_PINK, new Dimension(76, 34), 12);
 
         btnHint.addActionListener(e -> onHintClicked());
         btnShuffle.addActionListener(e -> onShuffleClicked());
@@ -444,9 +435,9 @@ public class GamePanel extends JPanel {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(252, 249, 242, 220));
+                g2.setColor(Theme.BG_TIMER_ROW);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-                g2.setColor(CARD_BORDER);
+                g2.setColor(Theme.BORDER_SOFT);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
                 g2.dispose();
             }
@@ -455,8 +446,8 @@ public class GamePanel extends JPanel {
         timerRow.setBorder(new EmptyBorder(6, 16, 6, 16));
 
         lblTimerText = new JLabel("Waktu: 04:00");
-        lblTimerText.setFont(new Font("SansSerif", Font.BOLD, 13));
-        lblTimerText.setForeground(TEXT_DARK);
+        lblTimerText.setFont(Theme.bold(13));
+        lblTimerText.setForeground(Theme.TEXT_DARK);
 
         // Custom Progress Bar membulat panjang sebagai indikator waktu
         timerBar = new JProgressBar(0, 100) {
@@ -470,13 +461,13 @@ public class GamePanel extends JPanel {
                 int radius = h;
 
                 // Track latar belakang bar
-                g2.setColor(new Color(232, 225, 214));
+                g2.setColor(Theme.TIMER_TRACK);
                 g2.fillRoundRect(0, 0, w, h, radius, radius);
 
                 // Isi bar waktu (hijau sage pastel)
                 int fillW = (int) (w * (getValue() / 100.0));
                 if (fillW > 0) {
-                    g2.setColor(new Color(146, 196, 148));
+                    g2.setColor(Theme.TIMER_FILL);
                     g2.fillRoundRect(0, 0, fillW, h, radius, radius);
                 }
                 g2.dispose();
@@ -520,7 +511,7 @@ public class GamePanel extends JPanel {
             hintId1 = -1;
             hintId2 = -1;
             updateHud();
-            refreshTileStates();
+            renderBoard();
         }
     }
 
@@ -556,8 +547,8 @@ public class GamePanel extends JPanel {
         });
 
         lblPauseOverlay = new JLabel("Permainan Dijeda", SwingConstants.CENTER);
-        lblPauseOverlay.setFont(new Font("SansSerif", Font.BOLD, 20));
-        lblPauseOverlay.setForeground(TEXT_MUTED);
+        lblPauseOverlay.setFont(Theme.bold(20));
+        lblPauseOverlay.setForeground(Theme.TEXT_MUTED);
 
         particleOverlay = new JPanel() {
             @Override
@@ -588,12 +579,7 @@ public class GamePanel extends JPanel {
     }
 
     private void spawnParticlesForMatchedTiles() {
-        Color[] palette = {
-            new Color(246, 185, 205), // Soft pink
-            new Color(250, 224, 150), // Butter yellow
-            new Color(186, 220, 186), // Sage green
-            new Color(220, 198, 240)  // Lavender
-        };
+        Color[] palette = Theme.PARTICLE_PALETTE;
 
         for (Tile tile : logic.getTiles()) {
             if (tile.isMatched() && tileButtons.containsKey(tile.getId())) {
@@ -665,47 +651,10 @@ public class GamePanel extends JPanel {
                 super.paintComponent(g);
             }
         };
-        pill.setFont(new Font("SansSerif", Font.BOLD, 12));
-        pill.setForeground(TEXT_DARK);
+        pill.setFont(Theme.bold(12));
+        pill.setForeground(Theme.TEXT_DARK);
         pill.setOpaque(false);
         pill.setBorder(new EmptyBorder(7, 14, 7, 14));
         return pill;
-    }
-
-    private JButton createButton(String text, Color bg, Dimension size, int fontSize) {
-        JButton btn = new JButton(text) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                int w = getWidth();
-                int h = getHeight();
-                int radius = 16;
-                int shadow = 3;
-
-                Color fill = getModel().isRollover() ? bg.brighter() : bg;
-                int yOffset = getModel().isPressed() ? 2 : 0;
-
-                g2.setColor(bg.darker());
-                g2.fillRoundRect(0, shadow, w, h - shadow, radius, radius);
-
-                g2.setColor(fill);
-                g2.fillRoundRect(0, yOffset, w, h - shadow, radius, radius);
-
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        btn.setPreferredSize(size);
-        btn.setForeground(TEXT_DARK);
-        btn.setFont(new Font("SansSerif", Font.BOLD, fontSize));
-        btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
-        btn.setContentAreaFilled(false);
-        btn.setOpaque(false);
-        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.addActionListener(e -> SoundManager.playSFX("sfx_click.wav"));
-        return btn;
     }
 }
