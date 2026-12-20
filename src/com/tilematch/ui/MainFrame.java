@@ -13,6 +13,9 @@ import tilematch.model.Player;
 import tilematch.util.SoundManager;
 
 public class MainFrame extends JFrame {
+    static final int DEFAULT_WIDTH = 1024;
+    static final int DEFAULT_HEIGHT = 720;
+
     private CardLayout cardLayout = new CardLayout();
     private JPanel mainContainer = new JPanel(cardLayout);
     private JPanel bgPanel;
@@ -34,7 +37,7 @@ public class MainFrame extends JFrame {
 
     public MainFrame() {
         setTitle("Tile Match");
-        setSize(1024, 720);
+        setSize(DEFAULT_WIDTH, DEFAULT_HEIGHT);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         ImageIcon appIcon = new ImageIcon("assets/header_mainMenu.png");

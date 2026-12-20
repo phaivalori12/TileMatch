@@ -15,11 +15,14 @@ import tilematch.util.SoundManager;
 public class GamePanel extends JPanel {
     private static final int TILE_W = 60;
     private static final int TILE_H = 68;
+    private static final int LARGE_TILE_W = 84;
+    private static final int LARGE_TILE_H = 96;
     private static final int TILE_GAP = 6;
 
     private MainFrame frame;
     private GameLogic logic = new GameLogic();
     private HashMap<String, ImageIcon> flowerIcons = new HashMap<>();
+    private HashMap<String, ImageIcon> largeFlowerIcons = new HashMap<>();
     private HashMap<Integer, JButton> tileButtons = new HashMap<>();
 
     private JLabel lblModeTitle;
@@ -75,6 +78,7 @@ public class GamePanel extends JPanel {
             ImageIcon raw = new ImageIcon(path);
             if (raw.getIconWidth() > 0) {
                 flowerIcons.put(flower, scalePreservingRatio(raw, 48, 48));
+                largeFlowerIcons.put(flower, scalePreservingRatio(raw, 68, 68));
             }
         }
     }
@@ -180,8 +184,11 @@ public class GamePanel extends JPanel {
             if (t.getCol() > maxCol) maxCol = t.getCol();
         }
 
-        int gridW = (maxCol + 1) * (TILE_W + TILE_GAP) - TILE_GAP;
-        int gridH = (maxRow + 1) * (TILE_H + TILE_GAP) - TILE_GAP;
+        boolean largeTiles = useLargeTiles();
+        int tileW = largeTiles ? LARGE_TILE_W : TILE_W;
+        int tileH = largeTiles ? LARGE_TILE_H : TILE_H;
+        int gridW = (maxCol + 1) * (tileW + TILE_GAP) - TILE_GAP;
+        int gridH = (maxRow + 1) * (tileH + TILE_GAP) - TILE_GAP;
 
         int paneW = boardPane.getWidth() > 0 ? boardPane.getWidth() : 900;
         int paneH = boardPane.getHeight() > 0 ? boardPane.getHeight() : 500;
@@ -193,9 +200,9 @@ public class GamePanel extends JPanel {
                 continue;
             }
             JButton btn = createTileButton(tile);
-            int x = startX + tile.getCol() * (TILE_W + TILE_GAP) - tile.getLayer() * 4;
-            int y = startY + tile.getRow() * (TILE_H + TILE_GAP) - tile.getLayer() * 5;
-            btn.setBounds(x, y, TILE_W, TILE_H);
+            int x = startX + tile.getCol() * (tileW + TILE_GAP) - tile.getLayer() * 4;
+            int y = startY + tile.getRow() * (tileH + TILE_GAP) - tile.getLayer() * 5;
+            btn.setBounds(x, y, tileW, tileH);
 
             tileButtons.put(tile.getId(), btn);
             boardPane.add(btn, Integer.valueOf(tile.getLayer()));
@@ -215,7 +222,7 @@ public class GamePanel extends JPanel {
                 boardPane.remove(btn);
                 tileButtons.remove(tile.getId());
             } else {
-                btn.setIcon(flowerIcons.get(tile.getFlowerType()));
+                btn.setIcon(getFlowerIcon(tile.getFlowerType()));
                 boolean accessible = logic.isTileAccessible(tile);
                 btn.setCursor(new Cursor(accessible ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
                 btn.repaint();
@@ -226,7 +233,7 @@ public class GamePanel extends JPanel {
     }
 
     private JButton createTileButton(Tile tile) {
-        JButton btn = new JButton(flowerIcons.get(tile.getFlowerType())) {
+        JButton btn = new JButton(getFlowerIcon(tile.getFlowerType())) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -286,6 +293,15 @@ public class GamePanel extends JPanel {
 
         btn.addActionListener(e -> handleTileClick(tile));
         return btn;
+    }
+
+    private boolean useLargeTiles() {
+        return frame.getWidth() > MainFrame.DEFAULT_WIDTH
+                || frame.getHeight() > MainFrame.DEFAULT_HEIGHT;
+    }
+
+    private ImageIcon getFlowerIcon(String flowerType) {
+        return useLargeTiles() ? largeFlowerIcons.get(flowerType) : flowerIcons.get(flowerType);
     }
 
     private void handleTileClick(Tile tile) {
